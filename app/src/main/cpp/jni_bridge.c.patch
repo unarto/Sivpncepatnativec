@@ -1,0 +1,40 @@
+--- app/src/main/cpp/jni_bridge.c
++++ app/src/main/cpp/jni_bridge.c
+@@ -31,7 +31,8 @@
+ JNIEXPORT jint JNICALL Java_com_sivpn_cepat_vpn_NativeSshTunnel_startSshTunnel(
+     JNIEnv *env, jclass clazz, jstring host, jint port, 
+-    jstring username, jstring password, jstring fingerprint, jstring known_hosts_path, jint socks_port) {
++    jstring username, jstring password, jstring fingerprint, jstring known_hosts_path, jint socks_port,
++    jstring proxy_host, jint proxy_port, jstring payload, jstring sni, jint tls_version) {
+     
+     if (engine_running) return -1;
+     
+@@ -47,7 +48,16 @@
+     const char *c_known_hosts = known_hosts_path ? (*env)->GetStringUTFChars(env, known_hosts_path, NULL) : NULL;
+     
++    const char *c_proxy_host = proxy_host ? (*env)->GetStringUTFChars(env, proxy_host, NULL) : NULL;
++    const char *c_payload = payload ? (*env)->GetStringUTFChars(env, payload, NULL) : NULL;
++    const char *c_sni = sni ? (*env)->GetStringUTFChars(env, sni, NULL) : NULL;
++
+     strncpy(g_config.fingerprint, c_fingerprint ? c_fingerprint : "", sizeof(g_config.fingerprint)-1);
+     strncpy(g_config.known_hosts_path, c_known_hosts ? c_known_hosts : "", sizeof(g_config.known_hosts_path)-1);
+     
+     g_config.socks_port = socks_port;
++    strncpy(g_config.proxy_host, c_proxy_host ? c_proxy_host : "", sizeof(g_config.proxy_host)-1);
++    g_config.proxy_port = proxy_port;
++    strncpy(g_config.payload, c_payload ? c_payload : "", sizeof(g_config.payload)-1);
++    strncpy(g_config.sni, c_sni ? c_sni : "", sizeof(g_config.sni)-1);
++    g_config.tls_version = tls_version;
+     
+     if (c_host) (*env)->ReleaseStringUTFChars(env, host, c_host);
+@@ -55,6 +65,10 @@
+     if (c_pass) (*env)->ReleaseStringUTFChars(env, password, c_pass);
+     if (c_fingerprint) (*env)->ReleaseStringUTFChars(env, fingerprint, c_fingerprint);
+     if (c_known_hosts) (*env)->ReleaseStringUTFChars(env, known_hosts_path, c_known_hosts);
++
++    if (c_proxy_host) (*env)->ReleaseStringUTFChars(env, proxy_host, c_proxy_host);
++    if (c_payload) (*env)->ReleaseStringUTFChars(env, payload, c_payload);
++    if (c_sni) (*env)->ReleaseStringUTFChars(env, sni, c_sni);
+     
+     // Also we need to init libssh2 here once per app lifecycle, but we can do it safely
+     libssh2_init(0);

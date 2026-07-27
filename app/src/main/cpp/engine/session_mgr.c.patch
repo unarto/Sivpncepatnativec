@@ -1,0 +1,40 @@
+--- app/src/main/cpp/engine/session_mgr.c
++++ app/src/main/cpp/engine/session_mgr.c
+@@ -48,6 +48,11 @@
+     g_state = SM_STATE_ERROR;
+     g_is_ready = false;
++
++    if (g_payload_in_use) {
++        pm_stop();
++        g_payload_in_use = false;
++    }
+ }
+ 
+ static const char b64_table[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+@@ -194,6 +199,27 @@
+     g_is_ready = false;
+     g_state = SM_STATE_INIT;
++    g_payload_in_use = false;
++
++    if (cfg->proxy_host[0]) {
++        g_sock = pm_start(cfg);
++        if (g_sock < 0) {
++            LOGE("Payload Manager failed to start");
++            return false;
++        }
++        g_payload_in_use = true;
++        
++        g_ev_ctx = ev_add(g_sock, EVENT_WRITE | EVENT_READ, sm_event_cb, NULL);
++        if (!g_ev_ctx) {
++            pm_stop();
++            g_sock = -1;
++            return false;
++        }
++        g_state = SM_STATE_CONNECTING;
++        // Since pm_start does blocking connect & TLS handshake, we can transition to CONNECTING,
++        // and the event loop will trigger writing/reading which will proceed to SSH handshake immediately!
++        return true;
++    }
+ 
+     struct addrinfo hints, *result;
+     memset(&hints, 0, sizeof(hints));

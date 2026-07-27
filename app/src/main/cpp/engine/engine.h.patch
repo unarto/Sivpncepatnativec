@@ -1,0 +1,15 @@
+--- app/src/main/cpp/engine/engine.h
++++ app/src/main/cpp/engine/engine.h
+@@ -21,6 +21,11 @@
+     char fingerprint[256];
+     char known_hosts_path[512];
+     int socks_port;
++    
++    char proxy_host[256];
++    int proxy_port;
++    char payload[2048];
++    char sni[256];
++    int tls_version;
+ } EngineConfig;
+ 
+ // Event loop definitions
